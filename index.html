@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Japanese Audio Player with Subtitles</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 5px;
+            font-weight: 300;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .audio-section {
+            padding: 25px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .audio-player {
+            width: 100%;
+            max-width: 800px;   /* optional: limit width */
+            height: auto;       /* let browser keep aspect ratio */
+            aspect-ratio: 16 / 9;  /* ensures a nice video size */
+            border-radius: 12px;
+            background: black;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+
+        .subtitle-section {
+            padding: 25px;
+            min-height: 150px;
+        }
+
+        .subtitle-display {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 120px;
+            font-size: 1.2em;
+            line-height: 1.8;
+            text-align: center;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .translation-section {
+            padding: 25px;
+            min-height: 150px;
+        }
+
+        .translation-display {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 120px;
+            font-size: 1.2em;
+            line-height: 1.8;
+            text-align: center;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .word {
+            cursor: pointer;
+            padding: 4px 8px;
+            margin: 2px;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            display: inline-block;
+            position: relative;
+        }
+
+        .word:hover {
+            background: #e3f2fd;
+            transform: translateY(-2px);
+        }
+
+        .word.current {
+            background: linear-gradient(135deg, #ffd54f 0%, #ffb300 100%);
+            color: #333;
+            font-weight: 600;
+            box-shadow: 0 4px 8px rgba(255, 179, 0, 0.3);
+            transform: scale(1.05);
+        }
+
+        .word.clicked {
+            background: linear-gradient(135deg, #a8e6cf 0%, #7bc8a4 100%);
+            color: #333;
+        }
+
+        .meaning-section {
+            padding: 25px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .meaning-display {
+            background: white;
+            border: 2px solid #4facfe;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 100px;
+            font-size: 1.1em;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.1);
+        }
+
+        .meaning-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .meaning-header h3 {
+            color: #4facfe;
+            font-weight: 600;
+        }
+
+        .clear-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s ease;
+        }
+
+        .clear-btn:hover {
+            background: #ff5252;
+        }
+
+        .meaning-content {
+            white-space: normal;
+            /* allow wrapping */
+            line-height: 1.4;
+            /* tighter line spacing */
+            color: #333;
+            font-size: 1em;
+        }
+
+        .meaning-content ul {
+            margin: 0.3em 0;
+            padding-left: 1.2em;
+        }
+
+        .meaning-content li {
+            margin: 0.2em 0;
+        }
+
+        .meaning-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.3em;
+            font-size: 0.95em;
+        }
+
+        .meaning-content td {
+            padding: 4px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+
+        .loading {
+            color: #6c757d;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .error {
+            color: #dc3545;
+            background: #ffeaea;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .subtitle-display {
+                font-size: 1.1em;
+                padding: 15px;
+            }
+
+            .translation-display {
+                font-size: 1.1em;
+                padding: 15px;
+            }
+
+            .word {
+                padding: 3px 6px;
+                margin: 1px;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: white;
+            margin-top: 20px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>日本語オーディオプレイヤー</h1>
+            <p>Japanese Audio Player with Interactive Subtitles</p>
+        </div>
+
+        <div class="audio-section">
+            <input type="file" id="fileInput" accept="audio/*,video/*">
+            <button id="uploadBtn">Upload</button>
+
+            <video id="videoPlayer" class="audio-player" controls style="margin-top:10px; width:100%; max-height:400px;">
+                Your browser does not support the video/audio element.
+            </video>
+        </div>
+
+        <div class="subtitle-section">
+            <h3>Subtitles</h3>
+            <div id="subtitleDisplay" class="subtitle-display">
+                <div class="loading">Loading subtitles...</div>
+            </div>
+        </div>
+                <div class="translation-section">
+            <h3>Translations</h3>
+            <div id="translationDisplay" class="translation-display">
+                <div class="loading">Loading translations...</div>
+            </div>
+        </div>
+
+        <div class="meaning-section">
+            <div class="meaning-header">
+                <h3>Word Meaning</h3>
+                <button id="clearMeaning" class="clear-btn">Clear Meaning</button>
+            </div>
+            <div id="meaningDisplay" class="meaning-display">
+                <div class="loading">Click on a word to see its meaning...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Japanese Audio Transcription System</p>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+    // Use either <audio> or <video>, whichever exists
+    const mediaPlayer = document.getElementById('audioPlayer') || document.getElementById('videoPlayer');
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const subtitleDisplay = document.getElementById('subtitleDisplay');
+    const translationDisplay = document.getElementById('translationDisplay');
+    const meaningDisplay = document.getElementById('meaningDisplay');
+    const clearMeaningBtn = document.getElementById('clearMeaning');
+
+    let subtitles = [];
+    let currentWordIndex = -1;
+    let lastClickedWord = null;
+
+    // Upload file and trigger subtitle generation
+    uploadBtn.addEventListener("click", async () => {
+        if (!fileInput.files.length) {
+            alert("Please select a file first");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        const response = await fetch("http://localhost:8000/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        if (!response.ok) {
+            alert("Upload failed");
+            return;
+        }
+
+        const data = await response.json();
+        console.log("Uploaded:", data);
+
+        // Play uploaded file locally
+        const objectUrl = URL.createObjectURL(fileInput.files[0]);
+        mediaPlayer.src = objectUrl;
+
+        // Fetch and render raw subtitles (merged on frontend)
+        await fetchSubtitles();
+
+        // Fetch and render merged translations (from backend)
+        await fetchAndRenderTranslations();
+    });
+
+    // Fetch raw subtitles and merge on frontend
+    async function fetchSubtitles() {
+        try {
+            subtitleDisplay.innerHTML = '<div class="loading">Loading subtitles...</div>';
+            const response = await fetch('http://localhost:8000/subtitles');
+
+            if (!response.ok) throw new Error('Failed to fetch subtitles');
+
+            const rawSubs = await response.json();
+
+            // Filter out empty text subtitles if any
+            const filteredSubs = rawSubs.filter(sub => sub.word && sub.word.trim() !== "");
+
+            subtitles = mergeJapaneseSubtitles(filteredSubs);
+            renderSubtitles();
+        } catch (error) {
+            subtitleDisplay.innerHTML = `
+                <div class="error">
+                    Error loading subtitles: ${error.message}
+                    <br>Make sure the backend server is running on port 8000
+                </div>
+            `;
+            console.error('Error fetching subtitles:', error);
+        }
+    }
+
+    // Fetch merged translations from backend and render as plain text
+    async function fetchAndRenderTranslations() {
+        try {
+            const response = await fetch('http://localhost:8000/translations');
+            if (!response.ok) throw new Error('Failed to fetch translations');
+            const translations = await response.json();
+
+            if (!translations.length) {
+                translationDisplay.innerHTML = '<div class="loading">No translations available</div>';
+                return;
+            }
+
+            // Render translations as plain text spans separated by spaces
+            translationDisplay.innerHTML = translations
+                .map(t => `<span class="translation-sentence">${escapeHtml(t)}</span>`)
+                .join(' ');
+        } catch (error) {
+            translationDisplay.innerHTML = `<div class="error">Error loading translations: ${error.message}</div>`;
+            console.error(error);
+        }
+    }
+
+    // Render merged subtitles as interactive words
+    function renderSubtitles() {
+        if (subtitles.length === 0) {
+            subtitleDisplay.innerHTML = '<div class="loading">No subtitles available</div>';
+            return;
+        }
+
+        const wordsHtml = subtitles.map((subtitle, index) => {
+            const isCurrent = index === currentWordIndex;
+            const isClicked = lastClickedWord === subtitle.word;
+            let className = 'word';
+            if (isCurrent) className += ' current';
+            if (isClicked) className += ' clicked';
+
+            return `<span class="${className}" data-word="${subtitle.word}" data-index="${index}">
+                ${subtitle.word}
+            </span>`;
+        }).join(' ');
+
+        subtitleDisplay.innerHTML = wordsHtml;
+
+        document.querySelectorAll('.word').forEach(wordEl => {
+            wordEl.addEventListener('click', handleWordClick);
+        });
+    }
+
+    // Handle word click to fetch meaning
+    async function handleWordClick(event) {
+        const word = event.target.getAttribute('data-word');
+        mediaPlayer.pause();
+        lastClickedWord = word;
+        renderSubtitles();
+
+        meaningDisplay.innerHTML = '<div class="loading">Fetching meaning...</div>';
+
+        try {
+            const response = await fetch('http://localhost:8000/click_word', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ word: word })
+            });
+
+            if (!response.ok) throw new Error('Failed to fetch meaning');
+
+            const data = await response.json();
+            if (data.error) {
+                meaningDisplay.innerHTML = `<div class="error">Error: ${data.error}</div>`;
+                return;
+            }
+
+            const meanings = Array.isArray(data.meanings) && data.meanings.length > 0
+                ? data.meanings.join('; ')
+                : 'No meanings found';
+
+            const examplesHtml = `
+                <div>
+                    <strong>Examples:</strong>
+                    ${
+                        Array.isArray(data.examples) && data.examples.length > 0
+                            ? `<ul>${data.examples.map(ex => `<li>${ex}</li>`).join('')}</ul>`
+                            : `<span>No examples found</span>`
+                    }
+                </div>
+            `;
+
+            let kanjiInfoHtml = '';
+            if (data.kanji_info && Object.keys(data.kanji_info).length > 0) {
+                kanjiInfoHtml = `
+                    <div>
+                        <strong>Kanji Breakdown:</strong>
+                        <table>
+                            <tbody>
+                                ${Object.entries(data.kanji_info).map(([kanji, info]) => `
+                                    <tr>
+                                        <td style="width:50px; text-align:center; font-weight:bold;">${kanji}</td>
+                                        <td>
+                                            <strong>Meaning:</strong> ${info.meaning.join(', ')}<br>
+                                            <em>On:</em> ${info.on_readings.join(', ') || 'N/A'}  
+                                            &nbsp; | &nbsp; 
+                                            <em>Kun:</em> ${info.kun_readings.join(', ') || 'N/A'}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            meaningDisplay.innerHTML = `
+                <div class="meaning-content">
+                    <div><strong>Word:</strong> ${data.word || word} &nbsp; | &nbsp; <strong>Reading:</strong> ${data.reading || 'N/A'}</div>
+                    <div><strong>Meaning:</strong> ${meanings}</div>
+                    ${examplesHtml}
+                    ${kanjiInfoHtml}
+                </div>
+            `;
+        } catch (error) {
+            meaningDisplay.innerHTML = `<div class="error">Error fetching meaning for "${word}": ${error.message}</div>`;
+            console.error(error);
+        }
+    }
+
+    // Utility: escape HTML special chars
+    function escapeHtml(text) {
+        if (!text) return '';
+        return text.replace(/[&<>"']/g, function (m) {
+            switch (m) {
+                case '&': return '&amp;';
+                case '<': return '&lt;';
+                case '>': return '&gt;';
+                case '"': return '&quot;';
+                case "'": return '&#39;';
+                default: return m;
+            }
+        });
+    }
+
+    // Your existing mergeJapaneseSubtitles function (keep as is)
+    function mergeJapaneseSubtitles(subtitles) {
+        const merged = [];
+        let buffer = null;
+
+        const kanji = /\p{Script=Han}/u;
+        const hiragana = /\p{Script=Hiragana}/u;
+        const katakana = /[\p{Script=Katakana}ー]/u;
+        const punctuation = /[、。！？,.!?]/u;
+
+        const particleWo = 'を';
+
+        function splitTrailingPunctuation(sub) {
+            const text = sub.text || sub.word;
+            if (!text) return [sub];
+
+            const punctChars = "、。！？,.!?";
+            const lastChar = text[text.length - 1];
+
+            if (punctChars.includes(lastChar) && text.length > 1) {
+                const mainText = text.slice(0, -1);
+                const punct = lastChar;
+
+                return [
+                    { start: sub.start, end: sub.end, text: mainText, word: mainText },
+                    { start: sub.end, end: sub.end, text: punct, word: punct }
+                ];
+            } else {
+                return [sub];
+            }
+        }
+
+        const processedSubs = [];
+        for (const sub of subtitles) {
+            const splitSubs = splitTrailingPunctuation(sub);
+            processedSubs.push(...splitSubs);
+        }
+
+        for (const sub of processedSubs) {
+            const text = sub.text || sub.word;
+            if (!text) continue;
+
+            if (punctuation.test(text)) {
+                if (buffer) {
+                    merged.push(buffer);
+                    buffer = null;
+                }
+                merged.push({ start: sub.start, end: sub.end, text: text, word: text });
+                continue;
+            }
+
+            if (text === particleWo) {
+                if (buffer) {
+                    merged.push(buffer);
+                    buffer = null;
+                }
+                merged.push({ start: sub.start, end: sub.end, text: text, word: text });
+                continue;
+            }
+
+            let scriptType = null;
+            if (kanji.test(text)) {
+                scriptType = 'kanji';
+            } else if (hiragana.test(text)) {
+                scriptType = 'hiragana';
+            } else if (katakana.test(text)) {
+                scriptType = 'katakana';
+            } else {
+                if (buffer) {
+                    merged.push(buffer);
+                    buffer = null;
+                }
+                merged.push({ start: sub.start, end: sub.end, text: text, word: text });
+                continue;
+            }
+
+            if (buffer && buffer.scriptType === scriptType) {
+                buffer.text += text;
+                buffer.word += text;
+                buffer.end = sub.end;
+            } else {
+                if (buffer) merged.push(buffer);
+                buffer = { start: sub.start, end: sub.end, text: text, word: text, scriptType: scriptType };
+            }
+        }
+
+        if (buffer) merged.push(buffer);
+        return merged;
+    }
+
+    // Update current word highlight based on playback time
+    function updateCurrentWord() {
+        const currentTime = mediaPlayer.currentTime;
+
+        const newIndex = subtitles.findIndex(sub =>
+            currentTime >= sub.start && currentTime < sub.end
+        );
+        if (newIndex !== currentWordIndex) {
+            currentWordIndex = newIndex;
+            renderSubtitles();
+        }
+    }
+
+    // Clear meaning display and reset clicked word
+    function clearMeaning() {
+        meaningDisplay.innerHTML = '<div class="loading">Click on a word to see its meaning...</div>';
+        lastClickedWord = null;
+        renderSubtitles();
+    }
+
+    mediaPlayer.addEventListener('timeupdate', updateCurrentWord);
+    clearMeaningBtn.addEventListener('click', clearMeaning);
+});
+    </script>
+
+</body>
+
+</html>

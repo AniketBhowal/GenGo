@@ -1,0 +1,2 @@
+FROM hf.stabilityai/japanese-stablelm-base-alpha-7b
+TEMPLATE """{{ .Prompt }}"""
